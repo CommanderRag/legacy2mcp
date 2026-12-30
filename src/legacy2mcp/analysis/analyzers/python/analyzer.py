@@ -622,9 +622,12 @@ def classify_call(
 
     if last in _QUEUE_CALLS or (last == "send_message" and re.search(r"sqs|queue", receiver, re.I)):
         return effect("queue", "write", receiver.split(".")[-1] if last in {"delay", "apply_async"} else "")
-    # Kafka producers: the first argument is the topic when it is a literal.
+    # Kafka producers: the topic is the first argument, or the `topic` keyword, when a literal.
     if last in _KAFKA_SEND_CALLS and (segs[0] in kafka_vars or re.search(r"producer|kafka", receiver, re.I)):
-        return effect("queue", "write", _str_const(call.args[0]) if call.args else "")
+        topic = _str_const(call.args[0]) if call.args else None
+        if topic is None:
+            topic = next((_str_const(kw.value) for kw in call.keywords if kw.arg == "topic"), None)
+        return effect("queue", "write", topic or "")
 
     if qualified.startswith(_HTTP_LIBS):
         url = _str_template(call.args[0]) if call.args else None

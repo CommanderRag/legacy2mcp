@@ -2303,6 +2303,8 @@ def test_kafka_producer_sends_are_side_effects():
             ck.produce("orders", b'{"id": 1}')
             aio.send_and_wait("orders", b'{"id": 1}')
             AIOKafkaProducer().send("orders", b'{"id": 1}')
+            kp.send(topic="orders", value=b'{"id": 1}')
+            ck.produce(topic="returns", value=b'{"id": 1}')
 
         async def publish_async():
             await aio.send_and_wait("orders", b'{"id": 1}')
@@ -2310,7 +2312,12 @@ def test_kafka_producer_sends_are_side_effects():
     publish = next(f for f in result.module.functions if f.qualname == "publish")
     assert [(e.kind, e.op, e.detail) for e in publish.side_effects] == [
         ("queue", "write", "orders"),
-    ] * 4
+        ("queue", "write", "orders"),
+        ("queue", "write", "orders"),
+        ("queue", "write", "orders"),
+        ("queue", "write", "orders"),   # topic= keyword instead of a positional arg
+        ("queue", "write", "returns"),  # the keyword decides the detail here
+    ]
     publish_async = next(f for f in result.module.functions if f.qualname == "publish_async")
     assert [(e.kind, e.op, e.detail) for e in publish_async.side_effects] == [
         ("queue", "write", "orders"),
