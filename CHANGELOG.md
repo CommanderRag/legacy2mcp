@@ -17,6 +17,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   parameter is still a write. Consumer loops are entry-point work and stay
   unclassified for now.
 
+### Fixed
+- **`analyze` reads the methods of a Flask route from a set** (`methods={"POST"}`),
+  as it does from a list. Such a route was listed as a read-only `GET` with its tool
+  selected. A method named twice, such as `["post", "POST"]`, now gives one tool,
+  not two. Re-run `analyze`, then `generate`.
+
 ## [0.15.0] - 2026-12-30
 
 ### Added
